@@ -18,6 +18,24 @@ const respuesta = (
   } as unknown as AxiosResponse);
 
 describe('traducirError', () => {
+  it('el límite de tiempo de Android (fallo de red con motivo "timeout") es tiempo agotado', () => {
+    const error = traducirError(
+      new AxiosError(
+        'Network Error',
+        'ERR_NETWORK',
+        {
+          method: 'post',
+          url: '/auth/seguridad/login',
+        } as InternalAxiosRequestConfig,
+        {_response: 'timeout'},
+      ),
+    );
+    expect(error.codigo).toBe('TIEMPO_AGOTADO');
+    expect(mensajeUsuario(error)).toBe(
+      'El servidor tardó demasiado en responder. Inténtalo de nuevo.',
+    );
+  });
+
   it('sin respuesta conserva el motivo nativo, la ruta y el id enviado', () => {
     const error = traducirError(
       new AxiosError(

@@ -91,7 +91,7 @@ const codigoPorEstado = (estado: number): CodigoError => {
   return 'PETICION_INVALIDA';
 };
 
-const MAXIMO_CAUSA = 300;
+const MAXIMO_CAUSA = 600;
 
 /**
  * Axios reduce cualquier fallo sin respuesta a "Network Error". En React
@@ -105,6 +105,15 @@ const causaDe = (error: AxiosError): string | null => {
     typeof nativa === 'string' && nativa.trim() ? nativa : error.message;
   return texto ? texto.slice(0, MAXIMO_CAUSA) : null;
 };
+
+/**
+ * En Android el límite de tiempo de la petición no llega como "timeout" de
+ * axios sino como un fallo de red cuyo motivo es `timeout` (OkHttp).
+ */
+const esTiempoAgotado = (error: AxiosError) =>
+  error.code === 'ECONNABORTED' ||
+  error.code === 'ETIMEDOUT' ||
+  (!error.response && /^timeout$|timed out/i.test(causaDe(error) ?? ''));
 
 /** `POST /auth/seguridad/login`: sin dominio ni parámetros (pueden traer datos del usuario). */
 const peticionDe = (error: AxiosError): string | null => {
@@ -126,7 +135,7 @@ export const traducirError = (error: unknown): ErrorApi => {
   if (axios.isAxiosError(error)) {
     const peticion = peticionDe(error);
     const requestId = idEnviado(error);
-    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    if (esTiempoAgotado(error)) {
       return new ErrorApi({
         codigo: 'TIEMPO_AGOTADO',
         mensaje: error.message,

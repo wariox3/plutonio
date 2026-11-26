@@ -46,6 +46,7 @@ export const reportarFalloAcceso = async (
   // De verdad sin red: el mensaje que ve el usuario es el correcto.
   if (red?.isConnected === false) return;
 
+  const celular = red?.type === 'cellular' ? red.details : null;
   const clase =
     errorApi.codigo === 'TIEMPO_AGOTADO'
       ? 'tiempo'
@@ -57,6 +58,9 @@ export const reportarFalloAcceso = async (
       causa: clase,
       red: red?.type,
       internet: red?.isInternetReachable,
+      // Si los fallos se concentran en un operador, el problema es de su red.
+      operador: celular?.carrier ?? undefined,
+      generacion: celular?.cellularGeneration ?? undefined,
     },
     extras: {
       motivo: errorApi.causa,

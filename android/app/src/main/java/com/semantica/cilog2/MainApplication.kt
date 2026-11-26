@@ -6,6 +6,7 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.facebook.react.modules.network.NetworkingModule
 
 class MainApplication : Application(), ReactApplication {
 
@@ -22,6 +23,8 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    // Solo las peticiones de JS (axios): el motivo completo del fallo llega al reporte.
+    NetworkingModule.setCustomClientBuilder { it.addInterceptor(CausaDeRed()) }
     loadReactNative(this)
   }
 }

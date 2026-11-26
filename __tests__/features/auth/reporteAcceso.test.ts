@@ -16,6 +16,7 @@ const red = (estado: {isConnected: boolean; type?: string}) =>
   (NetInfo.fetch as jest.Mock).mockResolvedValue({
     type: 'cellular',
     isInternetReachable: true,
+    details: {carrier: 'Claro', cellularGeneration: '4g'},
     ...estado,
   });
 
@@ -50,6 +51,8 @@ describe('reporte de fallos de acceso', () => {
       causa: 'certificado',
       red: 'cellular',
       internet: true,
+      operador: 'Claro',
+      generacion: '4g',
     });
     expect(alcance.setExtras).toHaveBeenCalledWith({
       motivo: 'javax.net.ssl.SSLHandshakeException: Trust anchor',

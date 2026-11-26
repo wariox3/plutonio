@@ -36,7 +36,7 @@ dejarRastro({categoria: 'cola', mensaje: 'entrega enviada', datos: {id_operacion
 | Origen (`origen`) | Evento | Solo rastro |
 |---|---|---|
 | Caídas | Errores de JS sin capturar, caídas nativas, bloqueos de Android y caídas de render (`LimiteApp` muestra "Algo salió mal") | |
-| `acceso` (login, registro, recuperar clave, reenviar verificación) | Sin respuesta o tiempo agotado **con el teléfono conectado**. Lleva el motivo nativo (`SSLHandshakeException`, `UnknownHostException`…), su clase (`causa`: certificado, dns, conexion, tiempo, protocolo, otra), el tipo de red, el `request_id` enviado y el correo enmascarado (`ru***@gmail.com`) | Clave incorrecta, cuenta sin verificar, sin red de verdad |
+| `acceso` (login, registro, recuperar clave, reenviar verificación) | Sin respuesta o tiempo agotado **con el teléfono conectado**. Lleva el motivo nativo (`SSLHandshakeException`, `UnknownHostException`…), su clase (`causa`: certificado, dns, conexion, tiempo, protocolo, otra), el tipo de red y el operador móvil (`operador`, `generacion`), el `request_id` enviado y el correo enmascarado (`ru***@gmail.com`) | Clave incorrecta, cuenta sin verificar, sin red de verdad |
 | `api` | Respuestas 5xx | Todo fallo de petición: ruta, estado, `request_id`, causa |
 | `contrato` / `inesperado` | Una respuesta que no pasa zod, o un error que no viene de la API, en cualquier consulta o mutación | |
 | `cola` | Operación `rechazada` o en `conflicto`; `ficheros_con_error > 0`; 409 de "ya aplicada" (la evidencia quedó en el teléfono). Con `id_operacion` y `request_id` | Cada envío y cada reintento. Los fallos de red **no** son evento |

@@ -97,8 +97,8 @@ android {
         applicationId "com.semantica.cilog2"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.2.1"
+        versionCode 8
+        versionName "1.2.2"
         // Licencia del rastreo: fuera del repo, como la firma (docs/release-play.md).
         manifestPlaceholders["transistorsoftLicense"] =
             project.findProperty("TRANSISTORSOFT_LICENSE") ?: ""
