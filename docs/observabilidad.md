@@ -55,6 +55,7 @@ dejarRastro({categoria: 'cola', mensaje: 'entrega enviada', datos: {id_operacion
 
 ## Buscar un caso
 
+- En Android, cada petición fallida deja un rastro `red` con la fase en que se fue el tiempo (`dns`, `conectar <ip>`, `cifrado`, `esperar respuesta`) y el recorrido completo: distingue "no conectó" de "conectó y el servidor no respondió" (`FasesDeRed.kt`). `CausaDeRed.kt` agrega al motivo la causa nativa completa.
 - Un conductor no puede entrar: en Sentry, `origen:acceso flujo:login`; el problema se agrupa por `causa`. El `request_id` dice si la petición llegó a Fluor.
 - Una entrega rechazada: `origen:cola` y el `id_operacion` que muestra la pantalla de Envíos.
 

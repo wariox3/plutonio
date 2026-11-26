@@ -23,8 +23,10 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
-    // Solo las peticiones de JS (axios): el motivo completo del fallo llega al reporte.
-    NetworkingModule.setCustomClientBuilder { it.addInterceptor(CausaDeRed()) }
+    // Solo las peticiones de JS (axios): el motivo completo del fallo y la fase en que se cortó llegan al reporte.
+    NetworkingModule.setCustomClientBuilder {
+      it.addInterceptor(CausaDeRed()).eventListenerFactory { FasesDeRed() }
+    }
     loadReactNative(this)
   }
 }
