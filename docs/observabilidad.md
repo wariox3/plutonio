@@ -24,12 +24,14 @@ reportarError(error, {
   etiquetas: {origen: 'cola', tipo: 'entrega'}, // para filtrar
   extras: {id_operacion, request_id},           // para diagnosticar
   huella: ['cola', idOperacion],                // agrupa y evita repetir
+  grupo: ['cola', 'entrega', motivo],           // opcional: agrupa por otra cosa
 });
 dejarRastro({categoria: 'cola', mensaje: 'entrega enviada', datos: {id_operacion}});
 ```
 
 - **Evento** (`reportarError`): algo que alguien debe mirar. **Rastro** (`dejarRastro`): contexto que viaja con el siguiente evento; no gasta cuota.
 - Con `huella`, el mismo teléfono no repite el evento en 10 minutos (una operación que falla en bucle no gasta la cuota).
+- Con `grupo`, la huella sigue evitando repetir pero Sentry agrupa por el grupo. La cola lo usa: la huella es por operación y el grupo por motivo, para no abrir un problema por cada entrega rechazada.
 
 ## Qué se reporta
 
@@ -39,10 +41,10 @@ dejarRastro({categoria: 'cola', mensaje: 'entrega enviada', datos: {id_operacion
 | `acceso` (login, registro, recuperar clave, reenviar verificación) | Sin respuesta o tiempo agotado **con el teléfono conectado**. Lleva el motivo nativo (`SSLHandshakeException`, `UnknownHostException`…), su clase (`causa`: certificado, dns, conexion, tiempo, protocolo, otra), el tipo de red y el operador móvil (`operador`, `generacion`), el `request_id` enviado y el correo enmascarado (`ru***@gmail.com`) | Clave incorrecta, cuenta sin verificar, sin red de verdad |
 | `api` | Respuestas 5xx | Todo fallo de petición: ruta, estado, `request_id`, causa |
 | `contrato` / `inesperado` | Una respuesta que no pasa zod, o un error que no viene de la API, en cualquier consulta o mutación | |
-| `cola` | Operación `rechazada` o en `conflicto`; `ficheros_con_error > 0`; 409 de "ya aplicada" (la evidencia quedó en el teléfono). Con `id_operacion` y `request_id` | Cada envío y cada reintento. Los fallos de red **no** son evento |
+| `cola` | Operación `rechazada` o en `conflicto`; `ficheros_con_error > 0`; 409 de "ya aplicada" **en el primer intento** (la gestionó otra persona y la evidencia quedó en el teléfono). Con `id_operacion` y `request_id` | Cada envío y cada reintento. Los fallos de red **no** son evento. El 409 de "ya aplicada" en un reintento tampoco: es nuestro propio reenvío |
 | `base-local` | No se pudo abrir o migrar la base | |
 | `llavero` | Falló leer o guardar el token | Sesión invalidada por el servidor |
-| `rastreo` | Falló preparar o iniciar el plugin de ubicación | |
+| `rastreo` | Falló preparar o iniciar el plugin de ubicación. El permiso de ubicación negado no se reporta: es normal | |
 | Navegación | | Nombre de cada pantalla (sin parámetros) |
 
 ## Privacidad

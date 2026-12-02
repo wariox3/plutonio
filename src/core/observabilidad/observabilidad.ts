@@ -15,6 +15,11 @@ export type ContextoReporte = {
    * teléfono no manda la misma huella más de una vez cada `PAUSA_HUELLA_MS`.
    */
   huella?: string[];
+  /**
+   * Cómo se agrupa en Sentry cuando la huella es demasiado fina: una huella
+   * por operación evita repetir, pero sola abriría un problema por operación.
+   */
+  grupo?: string[];
   nivel?: 'error' | 'warning';
 };
 
@@ -66,7 +71,7 @@ const limpiar = (datos: Datos | undefined) =>
 /** Reporta un error como evento. Los errores esperados (sin señal, clave incorrecta) no pasan por aquí. */
 export const reportarError = (
   error: unknown,
-  {etiquetas, extras, huella, nivel = 'error'}: ContextoReporte = {},
+  {etiquetas, extras, huella, grupo, nivel = 'error'}: ContextoReporte = {},
   ahora = Date.now(),
 ) => {
   if (huella) {
@@ -79,7 +84,8 @@ export const reportarError = (
     alcance.setLevel(nivel);
     alcance.setTags(limpiar(etiquetas));
     alcance.setExtras(limpiar(extras));
-    if (huella) alcance.setFingerprint(huella);
+    const agrupacion = grupo ?? huella;
+    if (agrupacion) alcance.setFingerprint(agrupacion);
     Sentry.captureException(
       error instanceof Error ? error : new Error(String(error)),
     );

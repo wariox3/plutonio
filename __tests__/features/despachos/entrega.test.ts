@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/react-native';
+
 import {ErrorApi} from '@/core/api';
 import {cliente} from '@/core/api/cliente';
 import {
@@ -23,6 +25,7 @@ const operacion = (
   tenantDespachoId: DESPACHO,
   cuerpo: DATOS,
   archivos,
+  intento: 1,
 });
 
 const conflicto = (extras: Record<string, unknown>) =>
@@ -115,6 +118,23 @@ describe('enviar una entrega a Fluor', () => {
     });
   });
 
+  it('el 409 ya aplicada solo se reporta en el primer intento (la gestionó otra persona)', async () => {
+    const captura = jest.mocked(Sentry.captureException);
+    captura.mockClear();
+    post.mockRejectedValue(conflicto({entrega: true}));
+
+    // Reintento: es nuestro propio reenvío, no hay nada que avisar.
+    await enviarEntrega({
+      ...operacion(),
+      idOperacion: 'op-reintento',
+      intento: 2,
+    });
+    expect(captura).not.toHaveBeenCalled();
+
+    await enviarEntrega({...operacion(), idOperacion: 'op-primera'});
+    expect(captura).toHaveBeenCalledTimes(1);
+  });
+
   it('otro 409 es un rechazo con el motivo de Fluor, no un conflicto', async () => {
     post.mockRejectedValue(conflicto({}));
 
@@ -163,6 +183,7 @@ describe('enviar una novedad a Fluor', () => {
     tenantDespachoId: DESPACHO,
     cuerpo: NOVEDAD,
     archivos,
+    intento: 1,
   });
 
   beforeAll(() => {

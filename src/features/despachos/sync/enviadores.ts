@@ -21,7 +21,7 @@ type Peticion = (datos: {
  */
 const enviadorMultipart =
   (nombre: string, marca: string, peticion: Peticion): Enviador =>
-  async ({idOperacion, tenantDespachoId, cuerpo, archivos}) => {
+  async ({idOperacion, tenantDespachoId, cuerpo, archivos, intento}) => {
     if (tenantDespachoId === null) {
       throw new ErrorApi({
         codigo: 'NO_ENCONTRADO',
@@ -48,24 +48,30 @@ const enviadorMultipart =
             archivos: archivos.length,
           },
           huella: ['cola', 'ficheros_con_error', idOperacion],
+          grupo: ['cola', 'ficheros_con_error', nombre],
         });
       }
       return {conservarArchivos: sinSubir > 0};
     } catch (error) {
       const errorApi = traducirError(error);
       if (errorApi.estado === 409 && errorApi.extras[marca] === true) {
-        // Si la gestionó otra persona, la evidencia de este conductor no llegó
-        // a Fluor: queda en el teléfono y la oficina debe saberlo (§7.3).
-        reportarError(new Error(`${nombre} ya aplicada en Fluor (409)`), {
-          nivel: 'warning',
-          etiquetas: {origen: 'cola', tipo: nombre, caso: 'ya_aplicada'},
-          extras: {
-            id_operacion: idOperacion,
-            request_id: errorApi.requestId,
-            archivos: archivos.length,
-          },
-          huella: ['cola', 'ya_aplicada', idOperacion],
-        });
+        // En un reintento casi siempre es la nuestra: Fluor la recibió y la
+        // respuesta se perdió (§7.2). En el primer intento la gestionó otra
+        // persona: la evidencia de este conductor no llegó a Fluor, queda en
+        // el teléfono y la oficina debe saberlo (§7.3).
+        if (intento === 1) {
+          reportarError(new Error(`${nombre} ya aplicada en Fluor (409)`), {
+            nivel: 'warning',
+            etiquetas: {origen: 'cola', tipo: nombre, caso: 'ya_aplicada'},
+            extras: {
+              id_operacion: idOperacion,
+              request_id: errorApi.requestId,
+              archivos: archivos.length,
+            },
+            huella: ['cola', 'ya_aplicada', idOperacion],
+            grupo: ['cola', 'ya_aplicada', nombre],
+          });
+        }
         return {conservarArchivos: true};
       }
       // Otro 409 ("La guía no está despachada", "El despacho está cerrado") no

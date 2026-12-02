@@ -515,6 +515,9 @@ export function DespachoPantalla({navigation, route}: Props) {
           data={lista}
           keyboardShouldPersistTaps="handled"
           keyExtractor={guia => String(guia.codigoGuia)}
+          // En Android viene activo y Fabric se cae al reinsertar filas
+          // recortadas (PLUTONIO-8: addViewAt en teléfonos lentos).
+          removeClippedSubviews={false}
           ListEmptyComponent={
             siguiente ? undefined : (
               <EstadoVacio

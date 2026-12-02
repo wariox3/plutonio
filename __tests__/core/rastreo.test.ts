@@ -114,6 +114,15 @@ describe('rastreo de ubicación', () => {
     }
   });
 
+  it('dos inicios seguidos no arrancan el plugin dos veces', async () => {
+    const rastreo = cargarRastreo();
+    await rastreo.prepararRastreo(proveedor());
+
+    await Promise.all([rastreo.iniciarRastreo(10), rastreo.iniciarRastreo(10)]);
+
+    expect(plugin.start).toHaveBeenCalledTimes(1);
+  });
+
   it('iOS: sin "siempre" deja el GPS encendido; con "siempre" detecta paradas', async () => {
     const rastreo = cargarRastreo();
     await rastreo.prepararRastreo(proveedor());

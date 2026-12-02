@@ -148,6 +148,7 @@ export function EnviosPantalla() {
         <FlatList
           contentContainerStyle={styles.lista}
           data={envios}
+          removeClippedSubviews={false}
           keyExtractor={envio => envio.idOperacion}
           ListEmptyComponent={
             <EstadoVacio

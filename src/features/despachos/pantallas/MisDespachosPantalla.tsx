@@ -108,6 +108,7 @@ export function MisDespachosPantalla() {
       <SectionList
         contentContainerStyle={styles.lista}
         keyExtractor={despacho => String(despacho.tenantDespachoId)}
+        removeClippedSubviews={false}
         ListEmptyComponent={
           actualizar.isPending ? (
             <Cargando mensaje="Buscando tus despachos…" />

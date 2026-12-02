@@ -36,6 +36,8 @@ export type Enviador = (operacion: {
   tenantDespachoId: number | null;
   cuerpo: unknown;
   archivos: ArchivoOperacion[];
+  /** Cuál intento es este (1 = el primero). */
+  intento: number;
 }) => Promise<ResultadoEnvio | void>;
 
 export type DependenciasMotor = {
@@ -103,6 +105,7 @@ export const crearMotor = ({
         tenantDespachoId: operacion.tenantDespachoId,
         cuerpo: JSON.parse(operacion.cuerpo),
         archivos,
+        intento: operacion.intentos + 1,
       });
       const conservar = resultado?.conservarArchivos ?? false;
       const rutas = await escribir(async tx => {
@@ -166,6 +169,8 @@ export const crearMotor = ({
         },
         extras: {...rastro, request_id: fallo.requestId, motivo: fallo.mensaje},
         huella: ['cola', operacion.idOperacion],
+        // Un problema por motivo, no uno por operación.
+        grupo: ['cola', operacion.tipo, fallo.clase, fallo.mensaje],
       });
       await escribir(tx =>
         marcarFallida(

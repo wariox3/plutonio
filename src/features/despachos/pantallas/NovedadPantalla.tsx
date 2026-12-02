@@ -1,7 +1,7 @@
 import {zodResolver} from '@hookform/resolvers/zod';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {Controller, useForm} from 'react-hook-form';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import {View} from 'react-native';
 import {StyleSheet} from 'react-native-unistyles';
 
@@ -87,6 +87,9 @@ export function NovedadPantalla({navigation, route}: Props) {
     />
   );
 
+  // Igual que en la entrega: un segundo toque no guarda dos veces.
+  const guardando = useRef(false);
+
   if (isPending || cargandoTipos) {
     return (
       <Pantalla>
@@ -141,23 +144,35 @@ export function NovedadPantalla({navigation, route}: Props) {
     );
   }
 
-  const guardar = () =>
-    handleSubmit(datos =>
-      reportar.mutate(
-        {datos, fotos, ubicacion},
-        {
-          onSuccess: () => {
-            mostrarExito(
-              varias
-                ? `${codigosGuia.length} novedades guardadas`
-                : 'Novedad guardada',
-            );
-            navigation.popTo('Despacho', {tenantDespachoId});
+  const guardar = async () => {
+    if (guardando.current) return;
+    guardando.current = true;
+    let enviada = false;
+    try {
+      await handleSubmit(datos => {
+        enviada = true;
+        reportar.mutate(
+          {datos, fotos, ubicacion},
+          {
+            onSuccess: () => {
+              mostrarExito(
+                varias
+                  ? `${codigosGuia.length} novedades guardadas`
+                  : 'Novedad guardada',
+              );
+              navigation.popTo('Despacho', {tenantDespachoId});
+            },
+            onError: error => mostrarError(mensajeUsuario(error)),
+            onSettled: () => {
+              guardando.current = false;
+            },
           },
-          onError: error => mostrarError(mensajeUsuario(error)),
-        },
-      ),
-    )();
+        );
+      })();
+    } finally {
+      if (!enviada) guardando.current = false;
+    }
+  };
 
   return (
     <Pantalla

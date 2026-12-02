@@ -138,6 +138,7 @@ export function Selector({
           data={filas}
           keyboardShouldPersistTaps="handled"
           keyExtractor={fila => fila.clave}
+          removeClippedSubviews={false}
           renderItem={({item}) => {
             if (!item.opcion) {
               return (

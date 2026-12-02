@@ -138,6 +138,11 @@ const alRenovar = async (
   if (status === 401 || status === 403) proveedor.alSesionInvalida();
 };
 
+const esPermisoNegado = (error: unknown) =>
+  /permission denied/i.test(
+    error instanceof Error ? error.message : String(error),
+  );
+
 /**
  * Configura el plugin. Se llama una vez al arrancar la app, haya o no
  * rastreo activo: si quedó corriendo (app cerrada desde recientes) lo retoma
@@ -169,11 +174,14 @@ export const prepararRastreo = (proveedor: ProveedorRastreo) => {
     );
   })().catch(error => {
     preparado = null;
-    // Licencia, configuración o el plugin: sin esto no hay rastreo y nadie se entera.
-    reportarError(error, {
-      etiquetas: {origen: 'rastreo', accion: 'preparar'},
-      huella: ['rastreo', 'preparar'],
-    });
+    // Licencia, configuración o el plugin: sin esto no hay rastreo y nadie se
+    // entera. Que el conductor no haya dado el permiso es normal, no un fallo.
+    if (!esPermisoNegado(error)) {
+      reportarError(error, {
+        etiquetas: {origen: 'rastreo', accion: 'preparar'},
+        huella: ['rastreo', 'preparar'],
+      });
+    }
     throw error;
   });
   return preparado;
@@ -192,12 +200,22 @@ const esperarPreparado = () => {
   return preparado;
 };
 
+let enInicio: Promise<unknown> = Promise.resolve();
+
 /**
  * Empieza a reportar la ubicación a la asignación, o cambia de asignación si
  * ya rastreaba otra. Debe llamarse con la app abierta (foreground service).
  * Devuelve false si Fluor ya había rechazado esa asignación.
  */
-export const iniciarRastreo = async (asignacion: number) => {
+export const iniciarRastreo = (asignacion: number) => {
+  // De a uno: al abrir el despacho llegan dos llamadas seguidas (montar y
+  // volver a primer plano) y el plugin rechaza un `start` con otro en curso.
+  const turno = enInicio.then(() => iniciar(asignacion));
+  enInicio = turno.catch(() => undefined);
+  return turno;
+};
+
+const iniciar = async (asignacion: number) => {
   await esperarPreparado();
   if (fueRechazada(asignacion)) return false;
   const actual = asignacionRastreada();

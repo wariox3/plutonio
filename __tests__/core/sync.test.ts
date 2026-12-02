@@ -78,6 +78,7 @@ describe('cola de operaciones y motor de sincronización', () => {
       tenantDespachoId: 10,
       cuerpo: {codigo_guia: 1},
       archivos: [],
+      intento: 1,
     });
     expect(await leerOperacion(id)).toMatchObject({
       estado: 'confirmada',

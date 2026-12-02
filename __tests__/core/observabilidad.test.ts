@@ -29,6 +29,23 @@ describe('observabilidad', () => {
     expect(alcance.setFingerprint).toHaveBeenCalledWith(['cola', 'op-1']);
   });
 
+  it('con grupo, la huella evita repetir y el grupo agrupa en Sentry', () => {
+    const contexto = {huella: ['cola', 'op-1'], grupo: ['cola', 'entrega']};
+    reportarError(new Error('rechazada'), contexto, 0);
+    reportarError(new Error('rechazada'), contexto, 60_000);
+    reportarError(
+      new Error('rechazada'),
+      {huella: ['cola', 'op-2'], grupo: ['cola', 'entrega']},
+      60_000,
+    );
+
+    expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+    expect(alcance.setFingerprint).toHaveBeenLastCalledWith([
+      'cola',
+      'entrega',
+    ]);
+  });
+
   it('la misma huella no se repite hasta que pasa la pausa', () => {
     const contexto = {huella: ['api', 'servidor']};
     reportarError(new Error('500'), contexto, 0);

@@ -84,6 +84,9 @@ export function EntregarPantalla({navigation, route}: Props) {
   const [fotos, setFotos] = useState<string[]>([]);
   const [firma, setFirma] = useState<string | null>(null);
   const [conTrazos, setConTrazos] = useState(false);
+  // Un segundo toque antes de que el botón se bloquee guardaría dos veces: el
+  // primero ya movió las fotos y el segundo fallaría con ENOENT.
+  const confirmando = useRef(false);
   const {control, handleSubmit, trigger, setValue} = useForm<FormularioEntrega>(
     {
       resolver: zodResolver(esquemaFormularioEntrega),
@@ -198,39 +201,50 @@ export function EntregarPantalla({navigation, route}: Props) {
   };
 
   const confirmar = async () => {
-    let archivo: string | null;
+    if (confirmando.current) return;
+    confirmando.current = true;
+    let enviada = false;
     try {
-      archivo = await guardarTrazos();
-    } catch {
-      return;
-    }
-    const faltante = evidenciaFaltante(configuracion, {
-      fotos: fotos.length,
-      firma: archivo !== null,
-    });
-    if (faltante) {
-      mostrarError(faltante);
-      return;
-    }
-    await handleSubmit(datos =>
-      entregar.mutate(
-        {datos, fotos, firma: archivo, ubicacion},
-        {
-          onSuccess: () => {
-            mostrarExito(
-              varias
-                ? `${codigosGuia.length} entregas guardadas`
-                : 'Entrega guardada',
-            );
-            navigation.popTo('Despacho', {
-              tenantDespachoId,
-              verPendientes: Date.now(),
-            });
+      let archivo: string | null;
+      try {
+        archivo = await guardarTrazos();
+      } catch {
+        return;
+      }
+      const faltante = evidenciaFaltante(configuracion, {
+        fotos: fotos.length,
+        firma: archivo !== null,
+      });
+      if (faltante) {
+        mostrarError(faltante);
+        return;
+      }
+      await handleSubmit(datos => {
+        enviada = true;
+        entregar.mutate(
+          {datos, fotos, firma: archivo, ubicacion},
+          {
+            onSuccess: () => {
+              mostrarExito(
+                varias
+                  ? `${codigosGuia.length} entregas guardadas`
+                  : 'Entrega guardada',
+              );
+              navigation.popTo('Despacho', {
+                tenantDespachoId,
+                verPendientes: Date.now(),
+              });
+            },
+            onError: error => mostrarError(mensajeUsuario(error)),
+            onSettled: () => {
+              confirmando.current = false;
+            },
           },
-          onError: error => mostrarError(mensajeUsuario(error)),
-        },
-      ),
-    )();
+        );
+      })();
+    } finally {
+      if (!enviada) confirmando.current = false;
+    }
   };
 
   const borrarFirma = () => {
